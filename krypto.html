@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Krypto</title>
+<style>
+  :root{
+    --bg-1:#0f1226;
+    --bg-2:#1b1f45;
+    --card-bg:#ffffff;
+    --card-ink:#1a1a2e;
+    --accent:#f2b134;
+    --accent-2:#5ec4b6;
+    --danger:#e8555a;
+    --success:#4caf7d;
+    --slot-empty:rgba(255,255,255,0.08);
+    --slot-border:rgba(255,255,255,0.28);
+    --rank1:#5ec4b6;
+    --rank2:#b98af0;
+    --rank3:#f2b134;
+    --rank4:#ef7ea8;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    min-height:100vh;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:radial-gradient(circle at 20% 0%, var(--bg-2), var(--bg-1) 60%);
+    color:#f5f6fa;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:28px 16px 60px;
+  }
+
+  header{ text-align:center; margin-bottom:18px; }
+  h1{
+    margin:0;
+    font-size:2.4rem;
+    letter-spacing:2px;
+    background:linear-gradient(90deg,var(--accent),var(--accent-2));
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+  }
+  .subtitle{ margin-top:6px; font-size:0.95rem; color:#b7bbd6; max-width:600px; }
+
+  .top-row{
+    display:flex; align-items:center; gap:24px; flex-wrap:wrap;
+    justify-content:center; margin-bottom:22px;
+  }
+  .target-wrap{ display:flex; flex-direction:column; align-items:center; gap:6px; }
+  .target-label{
+    font-size:0.72rem; letter-spacing:2px; text-transform:uppercase;
+    color:var(--accent); font-weight:700;
+  }
+  .card{
+    width:64px; height:88px; border-radius:12px;
+    background:var(--card-bg); color:var(--card-ink);
+    display:flex; align-items:center; justify-content:center;
+    font-size:1.7rem; font-weight:700;
+    box-shadow:0 6px 16px rgba(0,0,0,0.35);
+    user-select:none; position:relative; border:2px solid transparent;
+  }
+  .card.target-card{
+    width:70px; height:94px; font-size:1.8rem;
+    background:linear-gradient(160deg,#fff,#ffe9b8); border-color:var(--accent);
+  }
+  .card.pool-card{ cursor:pointer; transition:transform .12s ease, box-shadow .12s ease; }
+  .card.pool-card:hover{ transform:translateY(-4px); box-shadow:0 10px 22px rgba(0,0,0,0.45); }
+  .card.chain-card{ cursor:pointer; }
+
+  .btn{
+    border:none; border-radius:10px; padding:10px 18px; font-size:0.95rem;
+    font-weight:600; cursor:pointer; transition:transform .1s ease, opacity .15s ease;
+  }
+  .btn:active{ transform:scale(0.96); }
+  .btn-primary{ background:var(--accent); color:#28210a; }
+  .btn-secondary{ background:rgba(255,255,255,0.12); color:#fff; }
+
+  .board{ display:flex; flex-direction:column; align-items:center; gap:26px; width:100%; max-width:860px; }
+
+  .section-label{
+    font-size:0.72rem; letter-spacing:2px; text-transform:uppercase; color:#9aa0c9;
+    font-weight:700; margin-bottom:10px; text-align:center;
+  }
+
+  .staging{
+    background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.08);
+    border-radius:18px; padding:22px 16px; width:100%;
+    display:flex; flex-direction:column; align-items:center; gap:6px;
+  }
+
+  .chain-line{ display:flex; align-items:center; justify-content:center; gap:14px; flex-wrap:wrap; width:100%; }
+
+  .chain-grid{
+    display:grid;
+    grid-template-columns: 64px 56px 64px 56px 64px 56px 64px 56px 64px;
+    gap:8px;
+    justify-content:center;
+  }
+  .slot{
+    border-radius:12px; border:2px dashed var(--slot-border); background:var(--slot-empty);
+    display:flex; align-items:center; justify-content:center; position:relative;
+    height:88px; transition:background .12s ease, border-color .12s ease;
+  }
+  .slot.card-slot{ }
+  .slot.op-slot{ flex-direction:column; gap:2px; padding:6px 0; }
+  .slot.drag-over{ background:rgba(242,177,52,0.18); border-color:var(--accent); }
+  .slot .chain-card{ position:absolute; inset:0; font-size:1.6rem; }
+
+  .op-symbol{ font-size:1.5rem; font-weight:700; color:var(--accent); line-height:1; }
+  .op-rank{
+    position:absolute; top:-8px; right:-8px; width:20px; height:20px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center; font-size:0.68rem; font-weight:700;
+    color:#1a1a2e; background:var(--accent-2);
+  }
+  .op-prio-controls{ display:flex; gap:4px; }
+  .prio-btn{
+    width:16px; height:14px; border:none; border-radius:3px; background:rgba(255,255,255,0.18);
+    color:#fff; font-size:0.6rem; line-height:1; cursor:pointer; display:flex; align-items:center; justify-content:center;
+  }
+  .prio-btn:hover{ background:rgba(255,255,255,0.32); }
+  .prio-btn:disabled{ opacity:0.25; cursor:not-allowed; }
+
+  .clear-btn{
+    position:absolute; top:-8px; left:-8px; width:20px; height:20px; border-radius:50%;
+    background:var(--danger); color:#fff; border:none; font-size:0.7rem; line-height:1;
+    cursor:pointer; display:flex; align-items:center; justify-content:center;
+  }
+
+  .eq-final{ font-size:1.6rem; color:#9aa0c9; font-weight:700; }
+  .result-chip{
+    min-width:64px; height:64px; border-radius:12px; display:flex; align-items:center; justify-content:center;
+    font-size:1.5rem; font-weight:700; background:rgba(255,255,255,0.06); color:#9aa0c9; padding:0 10px;
+  }
+  .result-chip.win{ background:rgba(76,175,125,0.2); color:#a9f0cb; border:2px solid var(--success); }
+  .result-chip.miss{ background:rgba(232,85,90,0.15); color:#ffc4c6; border:2px solid var(--danger); }
+
+  .brackets-grid{
+    display:grid;
+    grid-template-columns: 64px 56px 64px 56px 64px 56px 64px 56px 64px;
+    gap:8px 8px;
+    justify-content:center;
+    width:100%;
+    margin-top:4px;
+  }
+  .bracket-bar{
+    height:22px; border-radius:8px; display:flex; align-items:center; justify-content:center;
+    font-size:0.72rem; font-weight:700; color:#1a1a2e; padding:0 6px; white-space:nowrap; overflow:hidden;
+  }
+  .bracket-bar.error{ background:transparent; border:2px dashed var(--danger); color:var(--danger); }
+
+  .steps{ display:flex; flex-direction:column; gap:4px; align-items:center; margin-top:8px; min-height:20px; }
+  .step-line{ font-size:0.88rem; padding:2px 10px; border-radius:8px; color:#0e0e1a; font-weight:600; }
+  .step-line.err{ background:transparent; color:var(--danger); border:1px solid var(--danger); font-weight:600; }
+
+  .staging-actions{ display:flex; gap:10px; margin-top:10px; }
+
+  .operators{ display:flex; gap:16px; justify-content:center; flex-wrap:wrap; }
+  .op-tile{
+    width:54px; height:54px; border-radius:14px;
+    background:linear-gradient(160deg,#2a2f5c,#1b1f45); border:1px solid rgba(255,255,255,0.15);
+    color:var(--accent); font-size:1.6rem; font-weight:700;
+    display:flex; align-items:center; justify-content:center; cursor:pointer; user-select:none;
+    transition:transform .1s ease;
+  }
+  .op-tile:hover{ transform:translateY(-3px); }
+
+  .pool{ display:flex; gap:16px; justify-content:center; flex-wrap:wrap; min-height:94px; }
+  .pool-empty-hint{ color:#7a7fa8; font-size:0.9rem; align-self:center; }
+
+  .status-banner{
+    width:100%; max-width:860px; text-align:center; padding:14px 18px; border-radius:14px;
+    font-size:1.1rem; font-weight:700; display:none;
+  }
+  .status-banner.show{ display:block; }
+  .status-banner.win{ background:rgba(76,175,125,0.18); border:1px solid var(--success); color:#a9f0cb; }
+  .status-banner.stuck{ background:rgba(232,85,90,0.15); border:1px solid var(--danger); color:#ffc4c6; }
+
+  .controls-row{ display:flex; gap:12px; flex-wrap:wrap; justify-content:center; }
+
+  footer{ margin-top:34px; text-align:center; color:#71759c; font-size:0.8rem; max-width:640px; line-height:1.6; }
+  footer b{ color:#9aa0c9; }
+
+  @media (max-width:640px){
+    h1{ font-size:1.9rem; }
+    .chain-grid, .brackets-grid{ grid-template-columns: 48px 40px 48px 40px 48px 40px 48px 40px 48px; gap:5px; }
+    .slot{ height:70px; }
+    .card{ width:48px; height:70px; font-size:1.2rem; }
+    .op-symbol{ font-size:1.1rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>KRYPTO</h1>
+  <div class="subtitle">Tap or drag your five cards and four operators into the chain. The order you place operators sets which combination happens first — no parentheses needed.</div>
+</header>
+
+<div class="top-row">
+  <div class="target-wrap">
+    <div class="target-label">Target</div>
+    <div class="card target-card" id="targetCard">--</div>
+  </div>
+  <div class="controls-row">
+    <button class="btn btn-primary" id="newGameBtn">New Game</button>
+    <button class="btn btn-secondary" id="clearBtn">Clear Chain</button>
+  </div>
+</div>
+
+<div class="status-banner" id="statusBanner"></div>
+
+<div class="board">
+
+  <div class="staging">
+    <div class="section-label">Your Solution Chain</div>
+    <div class="chain-line">
+      <div class="chain-grid" id="chainGrid"></div>
+      <div class="eq-final">=</div>
+      <div class="result-chip" id="resultChip">?</div>
+    </div>
+    <div class="brackets-grid" id="bracketsGrid"></div>
+    <div class="steps" id="steps"></div>
+  </div>
+
+  <div>
+    <div class="section-label">Operators — tap fills the next open spot, drag for a specific one</div>
+    <div class="operators">
+      <div class="op-tile" draggable="true" data-op="+">+</div>
+      <div class="op-tile" draggable="true" data-op="-">−</div>
+      <div class="op-tile" draggable="true" data-op="*">×</div>
+      <div class="op-tile" draggable="true" data-op="/">÷</div>
+    </div>
+  </div>
+
+  <div style="width:100%;">
+    <div class="section-label">Your Cards — tap or drag into the chain</div>
+    <div class="pool" id="pool"></div>
+  </div>
+
+</div>
+
+<footer>
+  Use every card exactly once. Operators execute in the order you placed them, <b>not</b> strictly left to right —
+  the first operator you place is calculated first, combining whichever two numbers/results sit on either side of
+  it; the next-placed operator then combines its neighbors, and so on. Use the little ▲▼ on a placed operator to
+  bump it earlier or later without removing it. Every result along the way must stay a positive whole number, and
+  the very last combination must equal the target.
+</footer>
+
+<script>
+(function(){
+  const N = 5; // number of cards
+  let nextId = 1;
+  let priorityCounter = 1;
+  let target = null;
+  let cards = [];          // [{id, value}] the 5 dealt cards, fixed for the round
+  let placement = {};      // cardId -> chain slot index (0..N-1), absent = in pool
+  let chainOps = [null, null, null, null]; // {op, priority} per gap (N-1 gaps), or null
+  let dragPayload = null;
+
+  const targetCardEl = document.getElementById('targetCard');
+  const poolEl = document.getElementById('pool');
+  const chainGridEl = document.getElementById('chainGrid');
+  const bracketsGridEl = document.getElementById('bracketsGrid');
+  const stepsEl = document.getElementById('steps');
+  const resultChipEl = document.getElementById('resultChip');
+  const clearBtn = document.getElementById('clearBtn');
+  const newGameBtn = document.getElementById('newGameBtn');
+  const statusBanner = document.getElementById('statusBanner');
+
+  const RANK_COLORS = ['var(--rank1)', 'var(--rank2)', 'var(--rank3)', 'var(--rank4)'];
+
+  function randCard(){ return Math.floor(Math.random() * 25) + 1; }
+  function opSymbol(op){ return { '+':'+', '-':'−', '*':'×', '/':'÷' }[op]; }
+
+  function newGame(){
+    target = randCard();
+    cards = [];
+    for(let i=0;i<N;i++) cards.push({ id: nextId++, value: randCard() });
+    placement = {};
+    chainOps = [null, null, null, null];
+    priorityCounter = 1;
+    targetCardEl.textContent = target;
+    statusBanner.className = 'status-banner';
+    statusBanner.textContent = '';
+    render();
+  }
+
+  function clearChain(){
+    placement = {};
+    chainOps = [null, null, null, null];
+    priorityCounter = 1;
+    statusBanner.className = 'status-banner';
+    statusBanner.textContent = '';
+    render();
+  }
+
+  function cardAtSlot(idx){
+    const id = Object.keys(placement).find(id => placement[id] === idx);
+    return id ? cards.find(c => c.id === Number(id)) : null;
+  }
+  function poolCards(){ return cards.filter(c => placement[c.id] === undefined); }
+
+  function leftmostEmptyCardSlot(){ for(let i=0;i<N;i++){ if(!cardAtSlot(i)) return i; } return -1; }
+  function leftmostEmptyOpSlot(){ for(let i=0;i<N-1;i++){ if(chainOps[i] === null) return i; } return -1; }
+
+  function placeCardAt(cardId, idx){
+    if(idx < 0 || idx >= N || cardAtSlot(idx)) return;
+    placement[cardId] = idx; render();
+  }
+  function placeCardLeftmost(cardId){ const idx = leftmostEmptyCardSlot(); if(idx !== -1) placeCardAt(cardId, idx); }
+  function moveOrSwapCard(fromIdx, toIdx){
+    if(fromIdx === toIdx) return;
+    const fromCard = cardAtSlot(fromIdx), toCard = cardAtSlot(toIdx);
+    if(!fromCard) return;
+    if(toCard){ placement[fromCard.id] = toIdx; placement[toCard.id] = fromIdx; }
+    else placement[fromCard.id] = toIdx;
+    render();
+  }
+  function clearCardSlot(idx){ const c = cardAtSlot(idx); if(!c) return; delete placement[c.id]; render(); }
+
+  function placeOpAt(op, idx){
+    if(idx < 0 || idx >= N-1 || chainOps[idx] !== null) return;
+    chainOps[idx] = { op, priority: priorityCounter++ };
+    render();
+  }
+  function placeOpLeftmost(op){ const idx = leftmostEmptyOpSlot(); if(idx !== -1) placeOpAt(op, idx); }
+  function moveOrSwapOp(fromIdx, toIdx){
+    if(fromIdx === toIdx) return;
+    const tmp = chainOps[toIdx]; chainOps[toIdx] = chainOps[fromIdx]; chainOps[fromIdx] = tmp;
+    render();
+  }
+  function clearOpSlot(idx){ if(chainOps[idx] === null) return; chainOps[idx] = null; render(); }
+
+  function getRanks(){
+    const filled = chainOps
+      .map((o,i) => o ? { i, op:o.op, priority:o.priority } : null)
+      .filter(Boolean)
+      .sort((a,b) => a.priority - b.priority);
+    const rankOf = {};
+    filled.forEach((o, idx) => { rankOf[o.i] = idx + 1; });
+    return { filled, rankOf };
+  }
+
+  function bumpPriority(idx, dir){
+    const { filled } = getRanks();
+    const pos = filled.findIndex(o => o.i === idx);
+    const targetPos = pos + dir;
+    if(pos === -1 || targetPos < 0 || targetPos >= filled.length) return;
+    const other = filled[targetPos];
+    const a = chainOps[idx].priority, b = chainOps[other.i].priority;
+    chainOps[idx].priority = b; chainOps[other.i].priority = a;
+    render();
+  }
+
+  // Evaluate the chain as an adjacent-contraction tree: operators fire in the
+  // order they were placed (priority), each combining whatever two
+  // groups currently sit on its left and right. This lets any grouping /
+  // order of operations be expressed without parentheses.
+  function evaluateChain(){
+    let groups = [];
+    for(let i=0;i<N;i++){
+      const card = cardAtSlot(i);
+      if(card) groups.push({ start:i, end:i, value:card.value, valid:true });
+    }
+    const { filled } = getRanks();
+    const merges = [];
+
+    filled.forEach(entry => {
+      const i = entry.i; // gap index between card i and i+1
+      const leftGroup = groups.find(g => g.end === i);
+      const rightGroup = groups.find(g => g.start === i+1);
+      if(!leftGroup || !rightGroup){
+        return; // operands not resolved yet (gap in cards, or dependency not yet merged)
+      }
+      const span = [leftGroup.start, rightGroup.end];
+      if(!leftGroup.valid || !rightGroup.valid){
+        groups = groups.filter(g => g !== leftGroup && g !== rightGroup);
+        groups.push({ start:span[0], end:span[1], value:null, valid:false });
+        merges.push({ span, op:entry.op, priority:entry.priority, error:'depends on an earlier invalid step' });
+        return;
+      }
+      const a = leftGroup.value, b = rightGroup.value;
+      let val, error = null;
+      if(entry.op === '+') val = a + b;
+      else if(entry.op === '-') val = a - b;
+      else if(entry.op === '*') val = a * b;
+      else if(entry.op === '/'){
+        if(b === 0 || a % b !== 0) error = "doesn't divide evenly";
+        else val = a / b;
+      }
+      if(!error && (!Number.isInteger(val) || val <= 0)) error = 'must stay a positive whole number';
+
+      groups = groups.filter(g => g !== leftGroup && g !== rightGroup);
+      if(error){
+        groups.push({ start:span[0], end:span[1], value:null, valid:false });
+        merges.push({ span, op:entry.op, priority:entry.priority, a, b, error });
+      } else {
+        groups.push({ start:span[0], end:span[1], value:val, valid:true });
+        merges.push({ span, op:entry.op, priority:entry.priority, a, b, value:val });
+      }
+    });
+
+    const finalGroup = groups.find(g => g.start === 0 && g.end === N-1);
+    const complete = !!(finalGroup && finalGroup.valid);
+    return { merges, complete, value: complete ? finalGroup.value : null };
+  }
+
+  function render(){
+    // pool
+    poolEl.innerHTML = '';
+    const pc = poolCards();
+    if(pc.length === 0){
+      const hint = document.createElement('div');
+      hint.className = 'pool-empty-hint';
+      poolEl.appendChild(hint);
+    }
+    pc.forEach(card => {
+      const el = document.createElement('div');
+      el.className = 'card pool-card';
+      el.textContent = card.value;
+      el.draggable = true;
+      el.addEventListener('dragstart', (e) => {
+        dragPayload = { type:'card', id: card.id };
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', String(card.id));
+      });
+      el.addEventListener('click', () => placeCardLeftmost(card.id));
+      poolEl.appendChild(el);
+    });
+
+    // chain grid
+    chainGridEl.innerHTML = '';
+    const { rankOf, filled } = getRanks();
+    for(let i=0;i<N;i++){
+      chainGridEl.appendChild(buildCardSlot(i));
+      if(i < N-1) chainGridEl.appendChild(buildOpSlot(i, rankOf[i], filled.length));
+    }
+
+    const evalResult = evaluateChain();
+
+    // result chip
+    resultChipEl.className = 'result-chip';
+    if(evalResult.complete){
+      resultChipEl.textContent = evalResult.value;
+      resultChipEl.classList.add(evalResult.value === target ? 'win' : 'miss');
+    } else {
+      resultChipEl.textContent = '?';
+    }
+
+    // brackets
+    bracketsGridEl.innerHTML = '';
+    if(evalResult.merges.length){
+      const depthOf = (m) => evalResult.merges.filter(o => o !== m && o.span[0] <= m.span[0] && o.span[1] >= m.span[1]).length;
+      evalResult.merges.forEach(m => {
+        const bar = document.createElement('div');
+        bar.className = 'bracket-bar' + (m.error ? ' error' : '');
+        const startCol = 2*m.span[0] + 1;
+        const endCol = 2*m.span[1] + 1;
+        bar.style.gridColumn = `${startCol} / ${endCol + 1}`;
+        bar.style.gridRow = depthOf(m) + 1;
+        if(m.error){
+          bar.textContent = `#${filled.findIndex(f=>f.priority===m.priority)+1} — ${m.error}`;
+        } else {
+          bar.style.background = RANK_COLORS[(m.priority - 1) % RANK_COLORS.length];
+          bar.textContent = `${m.a} ${opSymbol(m.op)} ${m.b} = ${m.value}`;
+        }
+        bracketsGridEl.appendChild(bar);
+      });
+    }
+
+    // step list (execution order)
+    stepsEl.innerHTML = '';
+    evalResult.merges
+      .slice()
+      .sort((a,b) => a.priority - b.priority)
+      .forEach((m, idx) => {
+        const line = document.createElement('div');
+        if(m.error){
+          line.className = 'step-line err';
+          const operands = (m.a !== undefined && m.b !== undefined) ? `${m.a} ${opSymbol(m.op)} ${m.b} ` : '';
+          line.textContent = `Step ${idx+1}: ${operands}— ${m.error}`;
+        } else {
+          line.className = 'step-line';
+          line.style.background = RANK_COLORS[(m.priority - 1) % RANK_COLORS.length];
+          line.textContent = `Step ${idx+1}: ${m.a} ${opSymbol(m.op)} ${m.b} = ${m.value}`;
+        }
+        stepsEl.appendChild(line);
+      });
+
+    // status banner
+    if(evalResult.complete){
+      if(evalResult.value === target){
+        statusBanner.className = 'status-banner show win';
+        statusBanner.textContent = `🎉 Solved! You reached ${target}.`;
+      } else {
+        statusBanner.className = 'status-banner show stuck';
+        statusBanner.textContent = `That reaches ${evalResult.value}, not ${target}. Rearrange and try again.`;
+      }
+    } else {
+      statusBanner.className = 'status-banner';
+      statusBanner.textContent = '';
+    }
+  }
+
+  function buildCardSlot(idx){
+    const slot = document.createElement('div');
+    slot.className = 'slot card-slot';
+    slot.dataset.idx = idx;
+    const card = cardAtSlot(idx);
+    if(card){
+      const el = document.createElement('div');
+      el.className = 'card chain-card';
+      el.textContent = card.value;
+      el.draggable = true;
+      el.addEventListener('dragstart', (e) => {
+        dragPayload = { type:'chainCard', id: card.id, fromSlot: idx };
+        e.dataTransfer.effectAllowed = 'move';
+      });
+      el.addEventListener('click', (e) => { e.stopPropagation(); clearCardSlot(idx); });
+      slot.appendChild(el);
+    }
+    slot.addEventListener('dragover', (e) => { e.preventDefault(); slot.classList.add('drag-over'); });
+    slot.addEventListener('dragleave', () => slot.classList.remove('drag-over'));
+    slot.addEventListener('drop', (e) => {
+      e.preventDefault(); slot.classList.remove('drag-over');
+      if(dragPayload){
+        if(dragPayload.type === 'card') placeCardAt(dragPayload.id, idx);
+        else if(dragPayload.type === 'chainCard') moveOrSwapCard(dragPayload.fromSlot, idx);
+      }
+      dragPayload = null;
+    });
+    return slot;
+  }
+
+  function buildOpSlot(idx, rank, filledCount){
+    const slot = document.createElement('div');
+    slot.className = 'slot op-slot';
+    slot.dataset.idx = idx;
+    const entry = chainOps[idx];
+    if(entry){
+      const sym = document.createElement('span');
+      sym.className = 'op-symbol';
+      sym.textContent = opSymbol(entry.op);
+      slot.appendChild(sym);
+
+      const rankBadge = document.createElement('span');
+      rankBadge.className = 'op-rank';
+      rankBadge.style.background = RANK_COLORS[(entry.priority - 1) % RANK_COLORS.length];
+      rankBadge.textContent = rank;
+      slot.appendChild(rankBadge);
+
+      const clearB = document.createElement('button');
+      clearB.className = 'clear-btn';
+      clearB.textContent = '×';
+      clearB.addEventListener('click', (e) => { e.stopPropagation(); clearOpSlot(idx); });
+      slot.appendChild(clearB);
+
+      const controls = document.createElement('div');
+      controls.className = 'op-prio-controls';
+      const up = document.createElement('button');
+      up.className = 'prio-btn'; up.textContent = '▲'; up.title = 'Calculate earlier';
+      up.disabled = rank === 1;
+      up.addEventListener('click', (e) => { e.stopPropagation(); bumpPriority(idx, -1); });
+      const down = document.createElement('button');
+      down.className = 'prio-btn'; down.textContent = '▼'; down.title = 'Calculate later';
+      down.disabled = rank === filledCount;
+      down.addEventListener('click', (e) => { e.stopPropagation(); bumpPriority(idx, 1); });
+      controls.appendChild(up); controls.appendChild(down);
+      slot.appendChild(controls);
+
+      slot.draggable = true;
+      slot.addEventListener('dragstart', (e) => {
+        dragPayload = { type:'chainOp', fromSlot: idx };
+        e.dataTransfer.effectAllowed = 'move';
+      });
+    }
+    slot.addEventListener('dragover', (e) => { e.preventDefault(); slot.classList.add('drag-over'); });
+    slot.addEventListener('dragleave', () => slot.classList.remove('drag-over'));
+    slot.addEventListener('drop', (e) => {
+      e.preventDefault(); slot.classList.remove('drag-over');
+      if(dragPayload){
+        if(dragPayload.type === 'operator') placeOpAt(dragPayload.op, idx);
+        else if(dragPayload.type === 'chainOp') moveOrSwapOp(dragPayload.fromSlot, idx);
+      }
+      dragPayload = null;
+    });
+    return slot;
+  }
+
+  document.querySelectorAll('.op-tile').forEach(tile => {
+    tile.addEventListener('dragstart', (e) => {
+      dragPayload = { type:'operator', op: tile.dataset.op };
+      e.dataTransfer.effectAllowed = 'copy';
+      e.dataTransfer.setData('text/plain', tile.dataset.op);
+    });
+    tile.addEventListener('click', () => placeOpLeftmost(tile.dataset.op));
+  });
+
+  poolEl.addEventListener('dragover', (e) => e.preventDefault());
+  poolEl.addEventListener('drop', (e) => {
+    e.preventDefault();
+    if(dragPayload && dragPayload.type === 'chainCard') clearCardSlot(dragPayload.fromSlot);
+    dragPayload = null;
+  });
+
+  clearBtn.addEventListener('click', clearChain);
+  newGameBtn.addEventListener('click', newGame);
+
+  newGame();
+})();
+</script>
+
+</body>
+</html>
